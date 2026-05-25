@@ -1,35 +1,35 @@
-import readline from 'readline';
-import { setSecret } from './keychain.js';
+import readline from 'readline'
+import { setSecret } from './keychain.js'
 
-const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
 
 function ask(question: string): Promise<string> {
-  return new Promise(resolve => rl.question(question, answer => resolve(answer.trim())));
+  return new Promise(resolve => rl.question(question, answer => resolve(answer.trim())))
 }
 
 async function main() {
-  console.log('\nStoring credentials in macOS Keychain (spotify-slack-status)\n');
+  console.log('\nStoring credentials in macOS Keychain (spotify-slack-status)\n')
 
-  const clientId     = await ask('Spotify Client ID:     ');
-  const clientSecret = await ask('Spotify Client Secret: ');
-  const slackToken   = await ask('Slack User Token:      ');
+  const clientId = await ask('Spotify Client ID:     ')
+  const clientSecret = await ask('Spotify Client Secret: ')
+  const slackToken = await ask('Slack User Token:      ')
 
   if (!clientId || !clientSecret || !slackToken) {
-    console.error('\nAll fields are required.');
-    process.exit(1);
+    console.error('\nAll fields are required.')
+    process.exit(1)
   }
 
-  setSecret('spotify_client_id',     clientId);
-  setSecret('spotify_client_secret', clientSecret);
-  setSecret('slack_user_token',      slackToken);
+  setSecret('spotify_client_id', clientId)
+  setSecret('spotify_client_secret', clientSecret)
+  setSecret('slack_user_token', slackToken)
 
-  console.log('\nCredentials saved to Keychain.');
-  console.log('Run `npm run auth` next to authorize Spotify.\n');
+  console.log('\nCredentials saved to Keychain.')
+  console.log('Run `npm run auth` next to authorize Spotify.\n')
 
-  rl.close();
+  rl.close()
 }
 
 main().catch(err => {
-  console.error(err.message);
-  process.exit(1);
-});
+  console.error(err.message)
+  process.exit(1)
+})
