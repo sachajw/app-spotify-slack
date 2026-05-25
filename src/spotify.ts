@@ -19,9 +19,17 @@ let tokenExpiresAt = 0
 async function ensureFreshToken(): Promise<void> {
   if (Date.now() < tokenExpiresAt - 60_000) return
 
-  const data = await spotify.refreshAccessToken()
-  spotify.setAccessToken(data.body.access_token)
-  tokenExpiresAt = Date.now() + data.body.expires_in * 1000
+  try {
+    const data = await spotify.refreshAccessToken()
+    spotify.setAccessToken(data.body.access_token)
+    tokenExpiresAt = Date.now() + data.body.expires_in * 1000
+  } catch (err: unknown) {
+    const status = (err as { statusCode?: number }).statusCode
+    if (status === 400) {
+      throw new Error('Spotify refresh token expired. Run \'npm run auth\' to re-authorize.')
+    }
+    throw err
+  }
 }
 
 export async function getCurrentTrack(): Promise<CurrentTrack | null> {
@@ -33,13 +41,9 @@ export async function getCurrentTrack(): Promise<CurrentTrack | null> {
     response = await spotify.getMyCurrentPlayingTrack()
   } catch (err: unknown) {
     const status = (err as { statusCode?: number }).statusCode
-    if (status === 401) throw err
-    if (status === 429) {
-      console.warn('[spotify] Rate limited (429), skipping tick')
-      return null
-    }
-    console.error('[spotify] Request error:', err)
-    return null
+    if (status === 401) throw new Error('Spotify auth failed. Run \'npm run auth\' to re-authorize.')
+    if (status === 429) return null  // rate limited — skip tick silently
+    throw err
   }
 
   if (response.statusCode === 204) return null

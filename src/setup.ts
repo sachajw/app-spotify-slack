@@ -19,6 +19,11 @@ async function main() {
     process.exit(1)
   }
 
+  if (!slackToken.startsWith('xoxp-')) {
+    console.error('\nSlack token must start with xoxp- (User OAuth Token). Check OAuth & Permissions in your Slack app.')
+    process.exit(1)
+  }
+
   setSecret('spotify_client_id', clientId)
   setSecret('spotify_client_secret', clientSecret)
   setSecret('slack_user_token', slackToken)

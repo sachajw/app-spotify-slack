@@ -4,6 +4,14 @@ import { config } from './config.js'
 
 let lastTrackUri: string | null = null
 let statusIsSet = false
+let consecutiveErrors = 0
+
+function log(level: 'info' | 'warn' | 'error', message: string): void {
+  const ts = new Date().toISOString()
+  if (level === 'error') console.error(`[${ts}] ${message}`)
+  else if (level === 'warn') console.warn(`[${ts}] ${message}`)
+  else console.log(`[${ts}] ${message}`)
+}
 
 async function tick(): Promise<void> {
   try {
@@ -13,34 +21,34 @@ async function tick(): Promise<void> {
       if (track.uri !== lastTrackUri) {
         const text = formatStatusText(track.trackName, track.artistName)
         await setStatus(text, ':musical_note:')
-        console.log(`[status] Set: ${text}`)
+        log('info', `[status] Set: ${text}`)
         lastTrackUri = track.uri
         statusIsSet = true
       }
     } else {
       if (statusIsSet) {
         await clearStatus()
-        console.log('[status] Cleared (nothing playing)')
+        log('info', '[status] Cleared (nothing playing)')
         lastTrackUri = null
         statusIsSet = false
       }
     }
+
+    consecutiveErrors = 0
   } catch (err) {
-    console.error('[daemon] Error in tick:', err)
+    consecutiveErrors++
+    const message = err instanceof Error ? err.message : String(err)
+    log('error', `[daemon] tick failed (${consecutiveErrors} in a row): ${message}`)
+    if (consecutiveErrors === 5) {
+      log('error', '[daemon] 5 consecutive errors — check credentials or network')
+    }
   }
 }
 
-console.log(`Spotify → Slack daemon started. Polling every ${config.pollIntervalMs}ms.`)
+log('info', `Spotify → Slack daemon started. Polling every ${config.pollIntervalMs}ms.`)
 
 tick()
 setInterval(tick, config.pollIntervalMs)
 
-process.on('SIGINT', () => {
-  console.log('\nShutting down.')
-  process.exit(0)
-})
-
-process.on('SIGTERM', () => {
-  console.log('\nShutting down.')
-  process.exit(0)
-})
+process.on('SIGINT', () => { log('info', 'Shutting down.'); process.exit(0) })
+process.on('SIGTERM', () => { log('info', 'Shutting down.'); process.exit(0) })

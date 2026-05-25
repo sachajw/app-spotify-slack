@@ -136,9 +136,11 @@ src/
 
 ## Scripts
 
-| Command         | Description                            |
-| --------------- | -------------------------------------- |
-| `npm run setup` | Store credentials in Keychain          |
-| `npm run auth`  | One-time Spotify OAuth authorization   |
-| `npm start`     | Start the daemon                       |
-| `npm run dev`   | Start with auto-reload on file changes |
+| Command            | Description                            |
+| ------------------ | -------------------------------------- |
+| `npm run setup`    | Store credentials in Keychain          |
+| `npm run auth`     | One-time Spotify OAuth authorization   |
+| `npm start`        | Start the daemon                       |
+| `npm run dev`      | Start with auto-reload on file changes |
+| `npm run lint`     | Check code style (neostandard/ESLint)  |
+| `npm run lint:fix` | Auto-fix lint issues                   |
