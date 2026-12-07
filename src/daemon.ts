@@ -1,10 +1,12 @@
-import { getCurrentTrack } from './spotify.js'
+import { getCurrentTrack, SpotifyAuthError } from './spotify.js'
+import { notify } from './notify.js'
 import { setStatus, clearStatus, formatStatusText } from './slack.js'
 import { config } from './config.js'
 
 let lastTrackUri: string | null = null
 let statusIsSet = false
 let consecutiveErrors = 0
+let authAlertSent = false
 
 function log(level: 'info' | 'warn' | 'error', message: string): void {
   const ts = new Date().toISOString()
@@ -35,10 +37,15 @@ async function tick(): Promise<void> {
     }
 
     consecutiveErrors = 0
+    authAlertSent = false
   } catch (err) {
     consecutiveErrors++
     const message = err instanceof Error ? err.message : String(err)
     log('error', `[daemon] tick failed (${consecutiveErrors} in a row): ${message}`)
+    if (err instanceof SpotifyAuthError && !authAlertSent) {
+      notify('Spotify → Slack status stopped', 'Spotify token expired. Run npm run auth, then restart the daemon.')
+      authAlertSent = true
+    }
     if (consecutiveErrors === 5) {
       log('error', '[daemon] 5 consecutive errors — check credentials or network')
     }

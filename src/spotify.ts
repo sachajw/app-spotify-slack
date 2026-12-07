@@ -1,6 +1,8 @@
 import SpotifyWebApi from 'spotify-web-api-node'
 import { configForAuth } from './config.js'
 
+export class SpotifyAuthError extends Error {}
+
 export interface CurrentTrack {
   trackName: string;
   artistName: string;
@@ -26,7 +28,7 @@ async function ensureFreshToken(): Promise<void> {
   } catch (err: unknown) {
     const status = (err as { statusCode?: number }).statusCode
     if (status === 400) {
-      throw new Error('Spotify refresh token expired. Run \'npm run auth\' to re-authorize.')
+      throw new SpotifyAuthError('Spotify refresh token expired. Run \'npm run auth\' to re-authorize.')
     }
     throw err
   }
@@ -41,7 +43,7 @@ export async function getCurrentTrack(): Promise<CurrentTrack | null> {
     response = await spotify.getMyCurrentPlayingTrack()
   } catch (err: unknown) {
     const status = (err as { statusCode?: number }).statusCode
-    if (status === 401) throw new Error('Spotify auth failed. Run \'npm run auth\' to re-authorize.')
+    if (status === 401) throw new SpotifyAuthError('Spotify auth failed. Run \'npm run auth\' to re-authorize.')
     if (status === 429) return null  // rate limited — skip tick silently
     throw err
   }
